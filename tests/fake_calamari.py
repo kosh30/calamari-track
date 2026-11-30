@@ -131,19 +131,23 @@ class FakeCalamari:
                 },
             ),
         ]
-        # Shape of the real getMyProfile answer (trimmed).
+        # Shape of the real getPersonProfile answer for "me", section basic (trimmed).
         self.profile = {
             "personUuid": "00000000-0000-4000-8000-000000000001",
             "legacyId": 1,
-            "name": "Erika Mustermann",
+            "firstName": "Erika",
+            "lastName": "Mustermann",
             "email": "erika@example.com",
             "directManager": {
-                "personUuid": "00000000-0000-4000-8000-000000000002",
-                "name": "Max Mustermann",
+                "id": "00000000-0000-4000-8000-000000000002",
+                "legacyId": 2,
+                "firstName": "Max",
+                "lastName": "Mustermann",
                 "email": "max@example.com",
             },
             "teams": [{"id": 1, "name": "IT-Team"}],
-            "roles": [],
+            "noAccess": [],
+            "isCaller": True,
         }
 
         # Observable state.
@@ -483,7 +487,7 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "tools/list":
             tools = [
                 {"name": n, "description": "fake " + n, "inputSchema": {"type": "object", "properties": {}}}
-                for n in ("getMyProfile", "clockIn", "clockOut", "checkTimesheetOverlap")
+                for n in ("getPersonProfile", "clockIn", "clockOut", "checkTimesheetOverlap")
             ]
             return self._reply(msg["id"], {"tools": tools})
         if method == "tools/call":
@@ -511,7 +515,7 @@ class _Handler(BaseHTTPRequestHandler):
                         ]
                     },
                 )
-            if name == "search":
+            if name == "searchAbsenceRequests":
                 # Without peopleUuids the real tool returns the whole company.
                 args = msg["params"]["arguments"]
                 people = args.get("peopleUuids")
@@ -535,8 +539,9 @@ class _Handler(BaseHTTPRequestHandler):
                 )
             if name == "getWorkPlan":
                 return self._reply(msg["id"], {"content": [{"type": "text", "text": json.dumps(self.fake.work_plan)}]})
-            if name == "getMyProfile":
-                return self._reply(msg["id"], {"content": [{"type": "text", "text": json.dumps(self.fake.profile)}]})
+            if name == "getPersonProfile":
+                answer = {"profiles": [self.fake.profile], "notFound": []}
+                return self._reply(msg["id"], {"content": [{"type": "text", "text": json.dumps(answer)}]})
             return self._reply(msg["id"], error={"code": -32602, "message": "Unknown tool " + name})
         self._reply(msg.get("id"), error={"code": -32601, "message": "Method not found"})
 
