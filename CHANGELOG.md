@@ -6,6 +6,10 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin works again after Calamari renamed its tools: since mid-November every request failed with `Unknown tool`, so the panel stayed empty and no reminder came.
+
 ## [0.3.2] - 2026-10-27
 
 ### Fixed
