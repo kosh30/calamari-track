@@ -620,10 +620,13 @@ def overlaps_now(client):
 
 
 def my_profile(client):
-    profile = client.call_tool("getMyProfile", {})
-    if not isinstance(profile, dict) or not profile.get("name") or not profile.get("email"):
-        raise HelperError("MCP_ERROR", "getMyProfile: unexpected answer %r" % (profile,))
-    return profile
+    answer = client.call_tool("getPersonProfile", {"personIds": ["me"], "sections": ["basic"]})
+    profiles = answer.get("profiles") if isinstance(answer, dict) else None
+    profile = profiles[0] if isinstance(profiles, list) and profiles and isinstance(profiles[0], dict) else {}
+    name = " ".join(p for p in (profile.get("firstName"), profile.get("lastName")) if p)
+    if not name or not profile.get("email") or not profile.get("personUuid"):
+        raise HelperError("MCP_ERROR", "getPersonProfile: unexpected answer %r" % (answer,))
+    return dict(profile, name=name)
 
 
 def whoami(args):
@@ -733,9 +736,11 @@ def day_info(args):
     def fetch_day(client):
         plan = client.call_tool("getWorkPlan", {})
         holidays = client.call_tool("getPublicHolidays", {"from": day, "to": day})
-        me = client.call_tool("getMyProfile", {})
-        # Without peopleUuids search returns the absences of the whole company.
-        absences = client.call_tool("search", {"from": day, "to": day, "peopleUuids": [me["personUuid"]]})
+        me = my_profile(client)
+        # Without peopleUuids the search returns the absences of the whole company.
+        absences = client.call_tool(
+            "searchAbsenceRequests", {"from": day, "to": day, "peopleUuids": [me["personUuid"]]}
+        )
         return plan, holidays, absences
 
     plan, holidays, absences = with_mcp(fetch_day)

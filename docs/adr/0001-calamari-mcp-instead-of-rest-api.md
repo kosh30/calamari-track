@@ -16,7 +16,7 @@ As soon as the MCP server supplies status, breaks or time parameters, these deto
 
 **Partly superseded by [ADR 0003](0003-rest-api-for-break-project-status.md):** breaks, project and status have run over the REST API with a company key since 2026-09-24.
 
-The state of the tools as of 2026-09-22 sits in `docs/mcp-tools.json`: 17 tools, none of them knows breaks, `clockIn` and `clockOut` take no arguments, and no tool reads timesheet entries. Whether Calamari has changed something is shown by:
+The state of the tools as of 2026-11-30 sits in `docs/mcp-tools.json`: 21 tools, none of them knows breaks, `clockIn` and `clockOut` take no arguments, and no tool reads timesheet entries. Whether Calamari has changed something is shown by:
 
 ```
 diff <(bin/calamari tools | python3 -m json.tool --sort-keys --no-ensure-ascii) docs/mcp-tools.json
