@@ -14,6 +14,12 @@ export function toMinutes(hhmm) {
   return h * 60 + m
 }
 
+// Minutes of the day for "H:MM" / "HH:MM", or null if it is no time of day.
+export function parseClock(text) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(text)
+  return match && Number(match[1]) < 24 && Number(match[2]) < 60 ? Number(match[1]) * 60 + Number(match[2]) : null
+}
+
 export function minuteOfDay(d) {
   return d.getHours() * 60 + d.getMinutes()
 }

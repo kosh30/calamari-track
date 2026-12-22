@@ -4,7 +4,8 @@ An Omarchy shell plugin (Quickshell) that stamps your own working time in
 [Calamari](https://calamari.io) (module Clockin) from the bar and reminds you
 when you forgot to clock in or out. The bar shows whether a shift runs and for
 how long; the panel clocks in and out, starts and ends a break, and marks a
-day as off. The user interface is in German.
+day as off. The user interface speaks English, German, Polish and Russian
+(setting `language`); this README quotes its German labels.
 
 It talks to Calamari in two ways, both hidden behind the helper `bin/calamari`:
 
@@ -100,6 +101,7 @@ Right-click the bar icon and choose "Einstellungen", or set a value with
 
 | Key | Default | Meaning |
 | --- | --- | --- |
+| `language` | en | Language of the interface: `en`, `de`, `pl` or `ru` |
 | `pollIntervalMinutes` | 3 | How often the status is asked. Network failures and rate limits in a row double it, up to 30 minutes; the next answer that comes through resets it. |
 | `stampReminderMinutes` | 5 | Repeat of the reminder to clock in during core time |
 | `breakLimitMinutes` | 30 | A break longer than this is reminded |

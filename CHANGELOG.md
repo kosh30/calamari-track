@@ -6,6 +6,11 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Minutes set with `omarchy bar set` work again. Before, the break reminder and the hint after core time never came, and the auto-close and “+1 h” waited until the latest close time.
+- The settings refuse a core time the reminders cannot read, such as `09:00-12:00-17:00`, instead of saving it and falling back to the work plan without a word.
+
 ## [0.3.2] - 2026-10-27
 
 ### Fixed

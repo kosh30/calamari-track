@@ -1,7 +1,7 @@
 // Calendar rules behind the reminders: is today a working day, and when is
 // its core time? Tested only through decide() in js/reminders.mjs.
 
-import { toMinutes } from "./daytime.mjs"
+import { parseClock, toMinutes } from "./daytime.mjs"
 
 // The stored value that makes a weekday non-working. It stays this German
 // word in every language: settings already on disk say it, and renaming it
@@ -25,20 +25,21 @@ const OVERRIDE_KEYS = [
 ]
 const OVERRIDE = /^\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*$/
 
-// Minutes of the day for "H:MM" / "HH:MM", or null if it is no time of day.
-function clockTime(text) {
-  const [h, m] = text.split(":").map(Number)
-  return h < 24 && m < 60 ? h * 60 + m : null
+// A core-time override "HH:MM-HH:MM" as { start, end } in minutes of the
+// day, or null if it is none. The settings form accepts what this reads.
+export function parseCoreTime(text) {
+  const match = OVERRIDE.exec(text)
+  const start = match && parseClock(match[1])
+  const end = match && parseClock(match[2])
+  return start !== null && end !== null && start < end ? { start, end } : null
 }
 
 function plannedCore(day, config) {
   const weekday = new Date(`${day.date}T12:00:00`).getDay()
   const text = String((config && config[OVERRIDE_KEYS[weekday]]) || "")
   if (text.trim().toLowerCase() === CORE_TIME_OFF) return null
-  const match = OVERRIDE.exec(text)
-  const start = match && clockTime(match[1])
-  const end = match && clockTime(match[2])
-  if (start !== null && end !== null && start < end) return { start, end }
+  const override = parseCoreTime(text)
+  if (override) return override
   if (!day.workingDay || !day.coreStart || !day.coreEnd) return null
   return { start: toMinutes(day.coreStart), end: toMinutes(day.coreEnd) }
 }
