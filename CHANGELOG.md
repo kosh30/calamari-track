@@ -6,6 +6,10 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Closing the panel from the settings or the menu no longer flashes the main page while the panel fades out.
+
 ## [0.4.0] - 2026-12-22
 
 ### Fixed
