@@ -3,13 +3,13 @@
     "tools": [
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Check absence request restrictions"
             },
-            "description": "Checks warnings for a planned absence request BEFORE creating it. Call this tool before createAbsenceRequest to verify if there are any issues (e.g. insufficient leave balance, overlapping requests, policy violations). If warnings are returned, present them to the user and ask for explicit confirmation before proceeding.",
+            "description": "Checks a planned absence request for warnings before it is created (e.g. insufficient leave balance, overlapping requests, policy violations). Takes the same absenceTypeId, startDate and endDate (YYYY-MM-DD), substituteEmployeeId, fromPart and toPart as createAbsenceRequest; call it before createAbsenceRequest and show any returned warnings to the user before the request is created. Read-only: it does not create or change any request.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -42,17 +42,17 @@
                 "type": "object"
             },
             "name": "checkAbsenceRequestRestrictions",
-            "title": "checkAbsenceRequestRestrictions"
+            "title": "Check absence request restrictions"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Check timesheet overlap"
             },
-            "description": "Checks if the requested timesheet entries would overlap with existing entries.\n\n        This tool should be called BEFORE creating timesheet entries to detect potential duplicates.\n        It validates whether the proposed entries would overlap with any existing timesheet\n        entries for the authenticated user.\n\n        IMPORTANT: Use the same skipNotEligibleDays value when calling createTimesheetEntries.\n\n        If overlaps are found:\n        - Alert the user with the exact list of overlapping dates\n        - Ask the user to confirm whether they want to create duplicate entries anyway\n        - The user can choose to proceed with creation despite the overlaps\n\n        Parameters:\n        - entries: List of timesheet entries to check, each containing:\n          * date (YYYY-MM-DD): The work date\n          * from (HH:mm): Start time (e.g., 09:00)\n          * to (HH:mm): End time (e.g., 17:00), must be after 'from'\n          * description (optional): Work description or notes\n        - skipNotEligibleDays (optional, default: true): When true, fills in attendance only\n          for working days based on the established work schedule, skipping:\n          * non-working days\n          * planned absences\n          * days with previously added attendance\n          * holidays\n          * days before the employment start date\n          * days after the termination date\n          Set to false to check all dates.\n\n        Returns: List of dates (YYYY-MM-DD format) that have overlapping entries.\n        An empty list means no overlaps were found and it's safe to create the entries.\n\n        Example: Check if entries for a work week would overlap with existing entries.",
+            "description": "Checks whether the given timesheet entries would overlap existing entries\n        of the authenticated user, i.e. whether createTimesheetEntries would create duplicates.\n        Call it before createTimesheetEntries. Read-only: it does not create or change any entry.\n\n        skipNotEligibleDays determines which dates are checked, so the result applies to\n        a createTimesheetEntries call with the same skipNotEligibleDays value.\n\n        Parameters:\n        - entries: List of timesheet entries to check, each containing:\n          * date (YYYY-MM-DD): The work date\n          * fromTime (HH:mm): Start time (e.g., 09:00)\n          * toTime (HH:mm): End time (e.g., 17:00), must be after fromTime\n          * description (optional): Work description or notes\n        - skipNotEligibleDays (optional, default: true): When true, fills in attendance only\n          for working days based on the established work schedule, skipping:\n          * non-working days\n          * planned absences\n          * days with previously added attendance\n          * holidays\n          * days before the employment start date\n          * days after the termination date\n          Set to false to check all dates.\n\n        Returns: List of dates (YYYY-MM-DD format) that have overlapping entries.\n        An empty list means no overlaps were found.\n\n        Example: Check if entries for a work week would overlap with existing entries.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -94,7 +94,7 @@
                 "type": "object"
             },
             "name": "checkTimesheetOverlap",
-            "title": "checkTimesheetOverlap"
+            "title": "Check timesheet overlap"
         },
         {
             "annotations": {
@@ -102,9 +102,9 @@
                 "idempotentHint": false,
                 "openWorldHint": true,
                 "readOnlyHint": false,
-                "title": ""
+                "title": "Clock in"
             },
-            "description": "Clock in to start new shift",
+            "description": "Clocks the authenticated user in, starting a new shift.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {},
@@ -112,7 +112,7 @@
                 "type": "object"
             },
             "name": "clockIn",
-            "title": "clockIn"
+            "title": "Clock in"
         },
         {
             "annotations": {
@@ -120,9 +120,9 @@
                 "idempotentHint": false,
                 "openWorldHint": true,
                 "readOnlyHint": false,
-                "title": ""
+                "title": "Clock out"
             },
-            "description": "Clock out to finish started shift",
+            "description": "Clocks the authenticated user out, finishing the shift in progress.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {},
@@ -130,7 +130,7 @@
                 "type": "object"
             },
             "name": "clockOut",
-            "title": "clockOut"
+            "title": "Clock out"
         },
         {
             "annotations": {
@@ -138,9 +138,9 @@
                 "idempotentHint": false,
                 "openWorldHint": true,
                 "readOnlyHint": false,
-                "title": ""
+                "title": "Create absence request"
             },
-            "description": "Creates a new absence request for the current user. Before calling this, call getAbsenceTypes to learn the absence type's configuration: substituteRequirement (DISABLED/OPTIONAL/REQUIRED), reasonRequirement (DISABLED/OPTIONAL/REQUIRED), commentRequirement (DISABLED/OPTIONAL/REQUIRED), predefinedReasons, unit (DAYS or HOURS) and minDuration (WHOLE_DAY, HALF_DAY, HALF, QUARTER, TWO or WHOLE). IMPORTANT: After gathering parameters, you MUST call checkAbsenceRequestRestrictions with the same absenceTypeId, startDate, endDate, substituteEmployeeId, fromPart and toPart (if applicable) BEFORE creating the request. If it returns any warnings, present them to the user and ask for explicit confirmation before proceeding. Parameters: absenceTypeId (from getAbsenceTypes), startDate and endDate in YYYY-MM-DD format, reason (respect reasonRequirement; when predefinedReasons is non-empty, prefer one of its values; MUST be provided when reasonRequirement is REQUIRED, MAY be provided when OPTIONAL, MUST be omitted when DISABLED), comment (free text; respect commentRequirement: MUST be provided when commentRequirement is REQUIRED (ask the user for a comment if not given), MAY be provided when OPTIONAL, MUST be omitted when DISABLED), substituteEmployeeId (the legacyId of the substitute, obtained via searchPeople; MUST be provided when substituteRequirement is REQUIRED, MAY be provided when OPTIONAL, MUST be omitted when DISABLED), fromPart and toPart for half-day or hourly absences. When the user wants a part-day or hourly absence, FIRST call getPartDayPossibility to discover allowed values, then pass them here. Pass MORNING, AFTERNOON or END_OF_DAY for half-day presets, or HH:mm (e.g. 09:30) for specific hours. Hours are allowed only when startDate == endDate (single-day requests). CRITICAL: If the user explicitly requests a part-day or hourly absence, but the absence type's minDuration is WHOLE_DAY or WHOLE, DO NOT automatically submit a whole-day request. You MUST stop, inform the user that partial requests are not allowed for this type, and ask for their permission before submitting a whole-day request. Skip getPartDayPossibility and omit fromPart/toPart ONLY when the user explicitly wants a whole-day absence. Returns confirmation of the created absence request.",
+            "description": "Creates a new absence request for the current user. The absence type's configuration comes from getAbsenceTypes: substituteRequirement, reasonRequirement and commentRequirement (each DISABLED, OPTIONAL or REQUIRED), predefinedReasons, unit (DAYS or HOURS) and minDuration (WHOLE_DAY, HALF_DAY, HALF, QUARTER, TWO or WHOLE). Before creating the request, call checkAbsenceRequestRestrictions with the same absenceTypeId, startDate, endDate, substituteEmployeeId, fromPart and toPart, and show any warnings it returns (e.g. insufficient leave balance, overlapping requests) to the user before proceeding. Parameters: absenceTypeId (from getAbsenceTypes); startDate and endDate in YYYY-MM-DD format; reason - must be provided when reasonRequirement is REQUIRED, may be provided when OPTIONAL, must be omitted when DISABLED; when predefinedReasons is non-empty its values are the configured reasons, although a free-text reason is also accepted; comment - free text, governed by commentRequirement in the same way; substituteEmployeeId - the legacyId of the substitute (from searchPeople), governed by substituteRequirement in the same way; fromPart and toPart - start and end of a half-day or hourly absence, omitted for whole-day absences. fromPart and toPart accept MORNING, AFTERNOON or END_OF_DAY for half-day presets, or HH:mm (e.g. 09:30) for specific hours; hours are accepted only when startDate equals endDate. For a part-day or hourly absence, get the valid fromPart/toPart values from getPartDayPossibility first. Absence types with minDuration WHOLE_DAY or WHOLE accept whole-day requests only; if the user asked for part of a day with such a type, tell the user rather than submitting a whole-day request instead. Returns the created absence request: requestId; status - PENDING when it waits for approval, APPROVED when it was approved automatically; approvers - full name and email of the people who can approve it now (the current approval step), empty when it was approved automatically; and the submitted absenceTypeId, startDate, endDate, substituteEmployeeId, fromPart and toPart.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -179,7 +179,7 @@
                 "type": "object"
             },
             "name": "createAbsenceRequest",
-            "title": "createAbsenceRequest"
+            "title": "Create absence request"
         },
         {
             "annotations": {
@@ -187,9 +187,76 @@
                 "idempotentHint": false,
                 "openWorldHint": true,
                 "readOnlyHint": false,
-                "title": ""
+                "title": "Create person"
             },
-            "description": "Creates multiple timesheet entries in bulk for the authenticated user.\n\n        IMPORTANT: Before creating entries, you MUST first call checkTimesheetOverlap to verify\n        that the requested entries do not overlap with existing timesheet entries.\n        The skipNotEligibleDays value MUST be the same in both calls.\n\n        If checkTimesheetOverlap returns any overlapping dates:\n        - Alert the user with the exact list of overlapping dates\n        - Ask the user to confirm whether they want to create duplicate entries anyway\n        - Only proceed with creation if the user explicitly confirms\n\n        Parameters:\n        - entries: List of timesheet entries, each containing:\n          * date (YYYY-MM-DD): The work date\n          * from (HH:mm): Start time (e.g., 09:00)\n          * to (HH:mm): End time (e.g., 17:00), must be after 'from'\n          * description (optional): Work description or notes\n        - skipNotEligibleDays (optional, default: true): When true, fills in attendance only\n          for working days based on the established work schedule, skipping:\n          * non-working days\n          * planned absences\n          * days with previously added attendance\n          * holidays\n          * days before the employment start date\n          * days after the termination date\n          Set to false to attempt creating entries on all dates.\n\n        Returns: Change mode indicating how the entries were processed:\n        - IMMEDIATE: Entries were created immediately\n        - CHANGE_REQUEST: Entries require approval (e.g. by manager) before being applied\n\n        Example: Create entries for a work week with 9:00-17:00 hours each day,\n        automatically skipping non-eligible days.",
+            "description": "Adds one person to the company. Required: firstName, lastName, email (must not be used by anyone else). With these three the person can be added: do not ask for optional data the user did not offer. 'fields': other profile data with the keys and value formats of updatePeople setFields (e.g. position, directManager, contractType, hireDate, businessContact); childrenDetails is called children here. approvalFlow, workSchedule and holidayCalendar are required by Calamari: when omitted, the first entry of each list from getPeopleConfiguration is used - the same preselection the Calamari form makes - and the response says which ones were used. 'teamIds': teams to join; 'newTeams': names of new teams to create and join; 'newPosition': name of a new position to create and assign. 'roles': additional roles (admin, whole-company-manager, team-manager, performance-admin); team-manager needs 'managedTeamIds'. 'invite': true sends the invitation e-mail to Calamari right after the person is added; Calamari does not report whether the e-mail went out, so if the person says it did not arrive, send it again with sendAccountEmail. Errors say what to fix, e.g. the e-mail is taken or the licence limit is reached. Returns the new personUuid and legacyId.",
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "email": {
+                        "type": "string"
+                    },
+                    "fields": {
+                        "type": "object"
+                    },
+                    "firstName": {
+                        "type": "string"
+                    },
+                    "invite": {
+                        "type": "boolean"
+                    },
+                    "lastName": {
+                        "type": "string"
+                    },
+                    "managedTeamIds": {
+                        "items": {
+                            "format": "int64",
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    },
+                    "newPosition": {
+                        "type": "string"
+                    },
+                    "newTeams": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "roles": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "teamIds": {
+                        "items": {
+                            "format": "int64",
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "firstName",
+                    "lastName",
+                    "email"
+                ],
+                "type": "object"
+            },
+            "name": "createPerson",
+            "title": "Create person"
+        },
+        {
+            "annotations": {
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": true,
+                "readOnlyHint": false,
+                "title": "Create timesheet entries"
+            },
+            "description": "Creates multiple timesheet entries in bulk for the authenticated user.\n\n        With skipNotEligibleDays=true (default) and more than one entry, days that are not eligible -\n        including days that already have attendance or any planned absence, also a part-day one - are\n        skipped; the result lists them with the reason. A single entry is never skipped.\n        With skipNotEligibleDays=false, entries are created on every given date, even where they\n        overlap existing timesheet entries, which produces duplicates.\n        Before creating entries, call checkTimesheetOverlap with the same entries and the same\n        skipNotEligibleDays value; if it returns any dates, tell the user which dates overlap\n        and create the entries only if the user still wants them.\n\n        Parameters:\n        - entries: List of timesheet entries, each containing:\n          * date (YYYY-MM-DD): The work date\n          * fromTime (HH:mm): Start time (e.g., 09:00)\n          * toTime (HH:mm): End time (e.g., 17:00), must be after fromTime\n          * description (optional): Work description or notes\n        - skipNotEligibleDays (optional, default: true): When true, fills in attendance only\n          for working days based on the established work schedule, skipping:\n          * non-working days\n          * planned absences\n          * days with previously added attendance\n          * holidays\n          * days before the employment start date\n          * days after the termination date\n          Set to false to attempt creating entries on all dates.\n\n        Returns:\n        - changeMode: how the entries were processed:\n          * IMMEDIATE: Entries were created immediately\n          * CHANGE_REQUEST: Entries were submitted for approval (e.g. by manager) and are not applied yet\n        - created: entries actually created (or submitted for approval), each with date, fromTime, toTime\n        - skipped: days left out, each with date and reason:\n          * NOT_EMPLOYED: before the employment start date or after the termination date\n          * EXISTING_ENTRY: the day already has a timesheet entry\n          * NON_WORKING_DAY: non-working day according to the work schedule\n          * PUBLIC_HOLIDAY: public holiday\n          * PLANNED_ABSENCE: a planned absence covers the day\n\n        Example: Create entries for a work week with 9:00-17:00 hours each day,\n        automatically skipping non-eligible days.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -231,15 +298,15 @@
                 "type": "object"
             },
             "name": "createTimesheetEntries",
-            "title": "createTimesheetEntries"
+            "title": "Create timesheet entries"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Get my absence allowances"
             },
             "description": "Gets absence allowances (entitlements) for the authenticated user, grouped by\n        calendar year and absence type.\n\n        Use this to answer questions like \"how many vacation days do I have left\" or\n        \"what is my sick leave allowance this year\".\n\n        Returns: A list of yearly allowances, each containing:\n        - calendarYear: The calendar year the allowances apply to\n        - typeAllowances: List of allowances per absence type, each containing:\n            * absenceTypeId / absenceTypeName: The absence type\n            * firstDayOfAbsenceYear / lastDayOfAbsenceYear: The absence year period boundaries\n            (may differ from the calendar year, e.g. for anniversary-based allowances). May be null\n            (e.g. for hire-date based allowances if the hire date is unknown).\n            * unit: The unit the allowance is measured in (e.g. DAYS, HOURS)\n            * entitlementType: ACCRUED (a numeric allowance builds up over time), UNLIMITED\n            (no fixed allowance), or UNDEFINED (not specified)\n            * earned: The total entitlement for the absence year.\n            * used: Only counts approved, confirmed absences. Does not include pending requests.\n            * pending: Absences that have been submitted but not yet approved.\n            * allowed: The effective remaining balance—what the user can actually request now without exceeding their entitlement.\n          ",
             "inputSchema": {
@@ -249,15 +316,15 @@
                 "type": "object"
             },
             "name": "getAbsenceAllowances",
-            "title": "getAbsenceAllowances"
+            "title": "Get my absence allowances"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Get employee absence allowances"
             },
             "description": "Gets absence allowances (entitlements) for a specific employee identified by\n        employeeId, grouped by calendar year and absence type. Same response shape as\n        getAbsenceAllowances, but for another employee instead of the authenticated user.\n\n        The caller must be an admin, the employee themselves, or (if enabled) their manager;\n        otherwise the call is rejected.\n\n        Use this to answer questions like \"how many vacation days does <employee> have left\".\n\n        Returns: A list of yearly allowances, each containing:\n        - calendarYear: The calendar year the allowances apply to\n        - typeAllowances: List of allowances per absence type, each containing:\n            * absenceTypeId / absenceTypeName: The absence type\n            * firstDayOfAbsenceYear / lastDayOfAbsenceYear: The absence year period boundaries\n            (may differ from the calendar year, e.g. for anniversary-based allowances). May be null\n            (e.g. for hire-date based allowances if the hire date is unknown).\n            * unit: The unit the allowance is measured in (e.g. DAYS, HOURS)\n            * entitlementType: ACCRUED (a numeric allowance builds up over time), UNLIMITED\n            (no fixed allowance), or UNDEFINED (not specified)\n            * earned: The total entitlement for the absence year.\n            * used: Only counts approved, confirmed absences. Does not include pending requests.\n            * pending: Absences that have been submitted but not yet approved.\n            * allowed: The effective remaining balance—what the employee can actually request now\n            without exceeding their entitlement.\n          ",
             "inputSchema": {
@@ -274,17 +341,17 @@
                 "type": "object"
             },
             "name": "getAbsenceAllowancesForEmployee",
-            "title": "getAbsenceAllowancesForEmployee"
+            "title": "Get employee absence allowances"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Get absence types"
             },
-            "description": "Retrieves absence types available to the current user when creating an absence request. For each absence type the response includes: ID, name, substituteRequirement, reasonRequirement, commentRequirement, predefinedReasons, unit and minDuration. substituteRequirement, reasonRequirement and commentRequirement are each one of DISABLED, OPTIONAL or REQUIRED and MUST be respected when calling createAbsenceRequest: REQUIRED means the field must be provided, OPTIONAL means it may be provided, DISABLED means the field must be omitted. When substituteRequirement is REQUIRED or OPTIONAL, use the searchPeople tool to find a substitute and pass their legacyId as substituteEmployeeId in createAbsenceRequest. When commentRequirement is REQUIRED, you MUST ask the user for a comment and pass it as the 'comment' parameter of createAbsenceRequest. When predefinedReasons is non-empty, prefer asking the user to pick one of those values as the reason; if the user wants something else, a free-text reason is still accepted (unless predefinedReasons is exhaustive per the user's intent). unit is DAYS or HOURS and indicates the absence type's natural duration unit. minDuration is one of WHOLE_DAY, HALF_DAY, HALF, QUARTER, TWO or WHOLE and indicates the smallest part of the day that can be requested. If minDuration is WHOLE_DAY or WHOLE the type does NOT support partial requests — skip getPartDayPossibility and call createAbsenceRequest WITHOUT fromPart and toPart. Otherwise, when the user wants a part-day or hourly absence, first call getPartDayPossibility to discover allowed fromPart/toPart values.",
+            "description": "Retrieves the absence types available to the current user for absence requests. For each absence type the response includes: ID, name, substituteRequirement, reasonRequirement, commentRequirement, predefinedReasons, unit and minDuration. substituteRequirement, reasonRequirement and commentRequirement are each DISABLED, OPTIONAL or REQUIRED and define whether the substituteEmployeeId, reason and comment parameters of createAbsenceRequest must be omitted, may be provided or must be provided. Substitutes are found with searchPeople; their legacyId is the substituteEmployeeId. predefinedReasons lists the reasons configured for the type; a free-text reason is also accepted. unit is DAYS or HOURS and indicates the absence type's natural duration unit. minDuration is one of WHOLE_DAY, HALF_DAY, HALF, QUARTER, TWO or WHOLE and indicates the smallest part of the day that can be requested; WHOLE_DAY and WHOLE mean the type supports whole-day requests only (without fromPart and toPart); if the user asked for part of a day with such a type, tell the user rather than submitting a whole-day request instead. For the other types, getPartDayPossibility returns the allowed fromPart/toPart values.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {},
@@ -292,35 +359,17 @@
                 "type": "object"
             },
             "name": "getAbsenceTypes",
-            "title": "getAbsenceTypes"
+            "title": "Get absence types"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Get part-day absence options"
             },
-            "description": "Returns the authenticated user's own profile: identity (personUuid, legacyId, name, email), work info (position, contract type, hire date, probation end date, termination date, time zone), direct manager, team membership (id + name) and roles. Use this to answer 'who am I', 'what is my contract', 'who is my manager', 'when was I hired', 'what teams do I belong to' and similar self-referential queries. Does not accept any parameters — always returns the profile of the user who initiated the MCP session.",
-            "inputSchema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "properties": {},
-                "required": [],
-                "type": "object"
-            },
-            "name": "getMyProfile",
-            "title": "getMyProfile"
-        },
-        {
-            "annotations": {
-                "destructiveHint": true,
-                "idempotentHint": false,
-                "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
-            },
-            "description": "Discovers which half-day presets and concrete hours can be used as fromPart and toPart when calling createAbsenceRequest for a part-day or hourly absence. Call this BEFORE createAbsenceRequest only when the user wants part of the day or specific hours. Skip this tool when the absence type's minDuration (from getAbsenceTypes) is WHOLE_DAY or WHOLE — such types do not support partial requests. Parameters: absenceTypeId (from getAbsenceTypes), startDate and endDate in YYYY-MM-DD format. Hours are returned only for single-day requests (startDate == endDate); for multi-day requests only presets are returned. Response semantics: canRequestParts=false means the absence type does not allow partial requests for this date range — fall back to createAbsenceRequest WITHOUT fromPart and toPart. Each entry in fromValues/toValues has type, value and label. When type is MORNING, AFTERNOON or END_OF_DAY, pass that type literal as fromPart/toPart in createAbsenceRequest (e.g. \"MORNING\"). When type is HOUR, pass the value (HH:mm string, e.g. \"09:30\") as fromPart/toPart. The label is localized text for display only — do NOT use it to make decisions or pass to createAbsenceRequest, always use type or value. Optional parameters fromPart and toPart: when the user has already indicated the start and/or end of the absence — either a half-day preset (MORNING, AFTERNOON, END_OF_DAY) or a concrete hour (HH:mm, e.g. \"12:15\") — pass them here so the returned toValues (and fromValues) are narrowed to the values that are actually valid given that choice. Use the same value format as for createAbsenceRequest: the type literal for presets, or the HH:mm string for hours.",
+            "description": "Returns which half-day presets and concrete hours can be used as fromPart and toPart in createAbsenceRequest for a part-day or hourly absence; call it before createAbsenceRequest whenever the user wants part of a day or specific hours. Applies only to absence types whose minDuration (from getAbsenceTypes) is not WHOLE_DAY or WHOLE; those types support whole-day requests only. Parameters: absenceTypeId (from getAbsenceTypes), startDate and endDate in YYYY-MM-DD format, and optionally fromPart and toPart: when the start and/or end of the absence is already known - a half-day preset (MORNING, AFTERNOON, END_OF_DAY) or a concrete hour (HH:mm, e.g. \"12:15\") - passing it narrows the returned toValues (and fromValues) to the values valid with that choice. They use the same format as in createAbsenceRequest. Hours are returned only for single-day requests (startDate == endDate); for multi-day requests only presets are returned. Response: canRequestParts=false means the absence type does not allow partial requests for this date range, so only a whole-day request (without fromPart and toPart) is possible. Each entry in fromValues/toValues has type, value and label. For type MORNING, AFTERNOON or END_OF_DAY, the type literal (e.g. \"MORNING\") is the fromPart/toPart value; for type HOUR, the value (HH:mm string, e.g. \"09:30\") is. The label is localized display text and is not a valid fromPart/toPart value.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -349,17 +398,141 @@
                 "type": "object"
             },
             "name": "getPartDayPossibility",
-            "title": "getPartDayPossibility"
+            "title": "Get part-day absence options"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Get people configuration"
             },
-            "description": "Returns the user's public holidays in [from, to] (YYYY-MM-DD), based on the holiday calendar assigned to the user. A day listed here is non-working: submitting an absence request that overlaps such a day does NOT reduce the user's leave balance for that day. Each entry has: name, start, end, halfDay and halfdayPeriod (AM or PM when halfDay=true). Use this tool when planning absences (to identify days that don't consume the leave balance) or when answering questions like 'is X a public holiday?'. Combine with getWorkPlan to also account for the user's non-working days according to their schedule.",
+            "description": "Returns dictionaries and field configuration used by the other people tools. 'sections' (at least one): teams - id and name, with membersCount and managersCount when Calamari returns them; positions - id, name and number of people; contractTypes - id (the value used in filters and profile changes) and name; shirtSizes - id (the value used in profile changes) and name; roles - the roles that can be granted, with what they allow; fields - system and custom profile fields with key, name, type, choice options, the profile category and group they are shown in and, when Calamari returns it, the access configured for each viewer (COMPANY_MANAGER, TEAM_MANAGER, DIRECT_MANAGER, OWNER, ALL: NO_ACCESS, READ or READ_WRITE) and the birthdate format each viewer sees (YEAR_MONTH_DAY, MONTH_DAY, YEAR, NONE); workSchedules, holidayCalendars, approvalFlows - id and name. 'nameQuery' keeps only entries whose name contains the text. A section Calamari refuses is reported in errors; the other sections are still returned. Who manages which team is in getPersonProfile (administration section, roleScopes).",
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "nameQuery": {
+                        "type": "string"
+                    },
+                    "sections": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "sections"
+                ],
+                "type": "object"
+            },
+            "name": "getPeopleConfiguration",
+            "title": "Get people configuration"
+        },
+        {
+            "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": true,
+                "readOnlyHint": true,
+                "title": "Get person profile"
+            },
+            "description": "Returns the chosen parts of the profile of 1-10 people, also data not shown by searchPeople. 'personIds': personUuids from searchPeople, or 'me' for the caller. 'sections' (required - pass only the ones the user's question needs): basic (names, email, sex, birthdate, position, teams, direct manager, shirt size), employment (contract type, dates, seniority before hire, employee number, work schedule, holiday calendar, approval flow, bank account, contractor details, note), contact (business and personal contact, address, emergency contact), family (marital status, children), custom (the custom fields named in 'customFieldIds' - ids from getPeopleConfiguration, required with this section), administration (roles, archived, invitation dates, integrations, time zone, plus roleScopes - managedTeamIds of a team-manager; direct reports are found with the searchPeople directManager filter), workWithMe (the 'Praca ze mną' answers). A field the caller is not allowed to read is listed in noAccess - say so instead of treating it as empty; an empty field is null. Custom fields the caller may not read in that profile are listed in noAccess by name. 'includeEditable': true adds editableFields - the fields the caller may change for that person (['all'] means every field); use it to answer 'can I change X' before attempting a change. Field keys of editableFields are those of updatePeople setFields; custom fields are listed by their id from getPeopleConfiguration. Where a field sits in the profile (tab and section) is returned by getPeopleConfiguration with section fields.",
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "customFieldIds": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "includeEditable": {
+                        "type": "boolean"
+                    },
+                    "personIds": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "sections": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "personIds",
+                    "sections"
+                ],
+                "type": "object"
+            },
+            "name": "getPersonProfile",
+            "title": "Get person profile"
+        },
+        {
+            "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": true,
+                "readOnlyHint": true,
+                "title": "Get profile change history"
+            },
+            "description": "Returns the audit of changes in people's profiles, newest first. 'personIds': whose profiles (personUuids from searchPeople, or 'me'); 'fieldKeys': which fields - system keys as in getPeopleConfiguration fields (e.g. directManager, businessContact.phoneNumber) including administrative ones: roles, status (archiving and restoring), archivedDate, invited, invitationDate, invitationAcceptedAt; or custom field ids; 'changedBy': personUuids of the people who made the changes; 'from', 'to': dates YYYY-MM-DD, both inclusive, days of the caller's time zone. Each entry has timestamp (UTC) and localTime (the caller's time zone - quote this one to the user), the person, the field, oldValue, newValue, the author and changeSource (changes made by the system or the API have no author). Paginated via offset (default 0) and limit (default 20, max 50); the response includes totalCount and, when there are more entries, nextOffset. When the question is about a specific day or event, narrow with from/to and the other filters; when nextOffset is still present with the filters applied, fetch the next pages before answering.",
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "changedBy": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "fieldKeys": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "limit": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "offset": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "personIds": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "to": {
+                        "type": "string"
+                    }
+                },
+                "required": [],
+                "type": "object"
+            },
+            "name": "getProfileChangeHistory",
+            "title": "Get profile change history"
+        },
+        {
+            "annotations": {
+                "destructiveHint": false,
+                "idempotentHint": false,
+                "openWorldHint": true,
+                "readOnlyHint": true,
+                "title": "Get public holidays"
+            },
+            "description": "Returns the user's public holidays in [from, to] (YYYY-MM-DD), based on the holiday calendar assigned to the user. A day listed here is non-working: submitting an absence request that overlaps such a day does not reduce the user's leave balance for that day. Each entry has: name, start, end, halfDay and halfdayPeriod (AM or PM when halfDay=true). Useful when planning absences (to identify days that don't consume the leave balance) and for questions like 'is X a public holiday?'. The user's other non-working days, according to their schedule, come from getWorkPlan.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -377,50 +550,17 @@
                 "type": "object"
             },
             "name": "getPublicHolidays",
-            "title": "getPublicHolidays"
+            "title": "Get public holidays"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Get static weekly work plan"
             },
-            "description": "Lists members of a single team identified by teamId, returning each member's personUuid, name, email and position. The team's name is included in the response as a header for context. Use listTeams first to find the teamId. Members are paginated via offset (default 0) and limit (default 50). The response includes totalCount and, when there are more members, a nextOffset hint — call the tool again with that offset to get the next page. Use the returned personUuids with searchAbsenceRequests to find absences of specific team members, or pass the teamId directly to searchAbsenceRequests/searchPeople via their teamIds parameter.",
-            "inputSchema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "properties": {
-                    "limit": {
-                        "format": "int32",
-                        "type": "integer"
-                    },
-                    "offset": {
-                        "format": "int32",
-                        "type": "integer"
-                    },
-                    "teamId": {
-                        "format": "int64",
-                        "type": "integer"
-                    }
-                },
-                "required": [
-                    "teamId"
-                ],
-                "type": "object"
-            },
-            "name": "getTeamMembers",
-            "title": "getTeamMembers"
-        },
-        {
-            "annotations": {
-                "destructiveHint": true,
-                "idempotentHint": false,
-                "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
-            },
-            "description": "Returns the user's static weekly work schedule (same every week). For each day MONDAY..SUNDAY: workingDay flag, startTime, finishTime (both null on non-working days), and durationSeconds (null on non-working days). A day with workingDay=false is a non-working day according to the user's schedule: submitting an absence request that overlaps such a day does NOT reduce the user's leave balance for that day. Combine with getPublicHolidays to identify all days in a range that don't consume the leave balance, which is essential when planning the cheapest absence.",
+            "description": "Returns the user's static weekly work schedule (same every week). For each day MONDAY..SUNDAY: workingDay flag, startTime, finishTime (both null on non-working days), and durationSeconds (null on non-working days). A day with workingDay=false is a non-working day according to the user's schedule: submitting an absence request that overlaps such a day does not reduce the user's leave balance for that day. Together with getPublicHolidays it identifies all days in a range that don't consume the leave balance, e.g. when planning an absence that uses as few leave days as possible.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {},
@@ -428,7 +568,7 @@
                 "type": "object"
             },
             "name": "getWorkPlan",
-            "title": "getWorkPlan"
+            "title": "Get static weekly work plan"
         },
         {
             "annotations": {
@@ -436,36 +576,42 @@
                 "idempotentHint": false,
                 "openWorldHint": true,
                 "readOnlyHint": false,
-                "title": ""
+                "title": "Rename a team or a position"
             },
-            "description": "Lists teams accessible to the authenticated user as a flat list of (teamId, teamName). Each team the authenticated user personally belongs to is marked with the literal `[member]` suffix; other accessible teams have no suffix — useful to answer 'what are MY teams' by reading the marker. Results are paginated via offset (default 0) and limit (default 50). The response includes totalCount and, when there are more results, a nextOffset hint — call the tool again with that offset to get the next page. Use the returned teamIds with getTeamMembers to list members of a team, or with searchAbsenceRequests/searchPeople to filter by team.",
+            "description": "Changes the name of an existing team or position; its people, and a team's managers, stay as they are. Use it instead of creating a second entry and moving people. 'kind': team or position; 'id': the id from getPeopleConfiguration; 'newName': the new name. The new name shows up in every profile that has the team or position. A change of its people made by someone else at the very same moment can be lost.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
-                    "limit": {
-                        "format": "int32",
+                    "id": {
+                        "format": "int64",
                         "type": "integer"
                     },
-                    "offset": {
-                        "format": "int32",
-                        "type": "integer"
+                    "kind": {
+                        "type": "string"
+                    },
+                    "newName": {
+                        "type": "string"
                     }
                 },
-                "required": [],
+                "required": [
+                    "kind",
+                    "id",
+                    "newName"
+                ],
                 "type": "object"
             },
-            "name": "listTeams",
-            "title": "listTeams"
+            "name": "renameTeamOrPosition",
+            "title": "Rename a team or a position"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Search absence requests"
             },
-            "description": "Searches for absence requests by given time range, optionally narrowed to a list of peopleUuids, a list of teamIds, or both. Returns a list of matching absence requests with their data: user id, avatar URL, first and last name, category (either TIMEOFF or WORK), whether the request is for full day and start and end of this request. When peopleUuids is provided, only absences of those people are returned. When teamIds is provided, only absences of members of those teams are returned (obtain teamIds via listTeams). When both peopleUuids and teamIds are provided, the filters are intersected: only absences of people who are both in peopleUuids AND members of at least one of the listed teams are returned. When both are omitted, all company absences visible to the user are returned. Results are paginated. If there are more results, the response will include a cursor value. To load the next page, call this tool again with the same from/to (and the same peopleUuids/teamIds, if used) and the returned cursor. If the user does not ask for more, suggest reviewing the full list in the Calamari web or mobile app.",
+            "description": "Searches for absence requests by given time range, optionally narrowed to a list of peopleUuids, a list of teamIds, or both. Returns a list of matching absence requests with their data: user id, avatar URL, first and last name, category (either TIMEOFF or WORK), name of absence type, whether the request is for full day and start and end of this request. When peopleUuids is provided, only absences of those people are returned. When teamIds is provided, only absences of members of those teams are returned (obtain teamIds via getPeopleConfiguration, section teams). When both peopleUuids and teamIds are provided, the filters are intersected: only absences of people who are both in peopleUuids AND members of at least one of the listed teams are returned. When both are omitted, all company absences visible to the user are returned. Results are paginated. If there are more results, the response includes a cursor value; the next page is returned for the same from/to (and the same peopleUuids/teamIds, if used) together with that cursor. The full list is also available in the Calamari web and mobile apps.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
@@ -498,21 +644,49 @@
                 ],
                 "type": "object"
             },
-            "name": "search",
-            "title": "search"
+            "name": "searchAbsenceRequests",
+            "title": "Search absence requests"
         },
         {
             "annotations": {
-                "destructiveHint": true,
+                "destructiveHint": false,
                 "idempotentHint": false,
                 "openWorldHint": true,
-                "readOnlyHint": false,
-                "title": ""
+                "readOnlyHint": true,
+                "title": "Search people"
             },
-            "description": "Searches non-archived people in the current tenant. Filters are combined with AND: pass 'query' for a free-text match on first name, last name or email; pass 'teamIds' to limit results to members of the given teams (obtain teamIds via listTeams). When both are omitted, all non-archived people in the tenant are returned (paginated). Use this tool to find a substitute when creating an absence request whose absence type has substituteRequirement equal to REQUIRED or OPTIONAL — pass the legacyId from the result as the substituteEmployeeId parameter of createAbsenceRequest. Results are paginated via offset (default 0) and limit (default 20, max 50). The response includes totalCount and, when there are more results, a nextOffset hint — call the tool again with that offset to get the next page. Only people with a legacyId are returned.",
+            "description": "Finds people in the current tenant and returns the chosen fields; also counts and sorts them. Use it to turn a name, nickname or e-mail into a personUuid: when several people match, show them and ask which one is meant instead of guessing. All conditions are combined with AND. 'query' is a free-text match on first name, last name or email. 'teamIds' limits results to members of the given teams (teamIds from getPeopleConfiguration). 'filters' is a list of {field, operator, value}. Fields and operators: firstName, lastName (eq, neq, like, notLike); position, holidayCalendar (eq, in - ids from getPeopleConfiguration); contractType (eq, in - contract type id from getPeopleConfiguration); directManager (in - personUuids, 'me' for the caller; only people whose direct manager it is - for the caller's subordinates use onlySubordinates instead); id (eq, in, notIn - personUuids or 'me'); hireDate, probationEndDate, terminationDate, birthDate (eq, gt, ge, lt, le, between; eq with null finds people without the date); celebrateBirthdate and hireAnniversary (ge, le, between - YYYY-MM-DD dates, matches birthdays or work anniversaries falling in the range, ignoring the year of birth/hire); customNote (like); a custom field id from getPeopleConfiguration (TEXT: eq, neq, like, in; SINGLE_CHOICE and MULTI_CHOICE: in with option ids; DATE: ge, le, between; NUMERIC: between; BOOLEAN: eq). Administrative filters: roles (in: admin, whole-company-manager, team-manager, direct-manager, performance-admin), invited (eq true/false), invitationDate, invitationAcceptedAt (date operators), approvalFlow (eq, in), seniority (ge, lt - whole years), integrations. 'between' takes [from, to]; 'in' takes a list. 'status': active (default), archived or all. A filter or status the caller is not allowed to use is refused with an error, not ignored. 'onlySubordinates': true limits results to the caller and the people the caller manages (direct reports and members of managed teams) - this is what 'my subordinates', 'my people', 'my reports' mean; the caller's own row is included (isCaller), leave it out when counting. 'fields': which fields to return; default firstName, lastName, email, position, teams, directManager. Other fields: middleName, sex, birthdate, contractType, hireDate, probationEndDate, terminationDate, seniorityMonthsBeforeHire, externalNumber, workSchedule, holidayCalendar, approvalFlow, businessContact, personalContact, address, emergencyContact, bankAccountNumber, contractorDetails, maritalStatus, children, shirtSize, customNote, a custom field id from getPeopleConfiguration (returns that one custom field; there is no way to get all of them) and the administrative roles, archived, archivedDate, invited, invitationDate, invitationAcceptedAt, integrations, timeZone. Each person has personUuid and legacyId; the caller's own row, and a directManager who is the caller, have isCaller true; a requested field the caller is not allowed to read is listed in noAccess (say so, do not treat it as empty), while an empty field is null. Ask only for the fields the user's question needs. 'sort': field and direction, e.g. 'hireDate,ASC'; people without a value come last. 'countOnly': true returns only totalCount (use it for 'how many' questions). Results are paginated via offset (default 0) and limit (default 20, max 100); the response includes totalCount and, when there are more results, nextOffset. A person's legacyId is the substituteEmployeeId parameter of createAbsenceRequest.",
             "inputSchema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "properties": {
+                    "countOnly": {
+                        "type": "boolean"
+                    },
+                    "fields": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "filters": {
+                        "items": {
+                            "properties": {
+                                "field": {
+                                    "type": "string"
+                                },
+                                "operator": {
+                                    "type": "string"
+                                },
+                                "value": {}
+                            },
+                            "required": [
+                                "field",
+                                "operator"
+                            ],
+                            "type": "object"
+                        },
+                        "type": "array"
+                    },
                     "limit": {
                         "format": "int32",
                         "type": "integer"
@@ -521,7 +695,16 @@
                         "format": "int32",
                         "type": "integer"
                     },
+                    "onlySubordinates": {
+                        "type": "boolean"
+                    },
                     "query": {
+                        "type": "string"
+                    },
+                    "sort": {
+                        "type": "string"
+                    },
+                    "status": {
                         "type": "string"
                     },
                     "teamIds": {
@@ -536,7 +719,172 @@
                 "type": "object"
             },
             "name": "searchPeople",
-            "title": "searchPeople"
+            "title": "Search people"
+        },
+        {
+            "annotations": {
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": true,
+                "readOnlyHint": false,
+                "title": "Send account e-mail"
+            },
+            "description": "Sends an account e-mail to active people. 'type': invitation - the invitation to join Calamari, sent again to people invited before; passwordReset - an e-mail with a link to set a new password (nobody else sees or chooses the password, the person sets it from the link). 'personIds': personUuids from searchPeople. To find recipients by invitation status, use searchPeople filters: never invited - invited eq false; invited but not accepted - invited eq true and invitationAcceptedAt eq null; add teamIds if needed. E-mails cannot be taken back. Send right away only when the user named the recipient. When you worked out the recipients yourself (everyone who..., a team, a filter) or it is a password reset, first tell the user exactly who will get the e-mail and wait for their consent in the next message - even if they asked to send 'right away'. The response lists the people the e-mail was sent to and those skipped, with the reason.",
+            "inputSchema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "personIds": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "type": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "personIds"
+                ],
+                "type": "object"
+            },
+            "name": "sendAccountEmail",
+            "title": "Send account e-mail"
+        },
+        {
+            "annotations": {
+                "destructiveHint": true,
+                "idempotentHint": false,
+                "openWorldHint": true,
+                "readOnlyHint": false,
+                "title": "Update people"
+            },
+            "description": "Changes profile data, team membership and roles of one or more people. When the user named the people and the new values, ordinary changes (contact data, dates, custom fields, position, contract type, direct manager, team membership) are made right away. Before a change to people you selected yourself (a whole team, a filter), or to roles, or one that empties fields or 'Praca ze mną' answers, read the current values, tell the user what will change for whom and wait for their consent. Before changing another person's data, check with getPersonProfile includeEditable that the caller may change that field; when it is not listed, do not call this tool - say that the caller cannot change it. 'changes' is a list; each change applies to its personIds (personUuids from searchPeople, or 'me') and may contain: setFields - field key -> new value; clearFields - keys of fields to empty (one key of an object as 'businessContact.phoneNumber'). Keys and values: firstName, middleName, lastName, email (text); sex (MALE, FEMALE, OTHER); birthdate ({year, month, day}); position (position id); directManager (personUuid); contractType (contract type id); shirtSize (shirt size id from getPeopleConfiguration shirtSizes); approvalFlow, workSchedule, holidayCalendar (ids) - all other ids from getPeopleConfiguration; hireDate, probationEndDate, terminationDate (YYYY-MM-DD); seniorityMonthsBeforeHire (months); externalNumber, bankAccountNumber, customNote (text); maritalStatus (SINGLE, MARRIED, WIDOWED, SEPARATED, DIVORCED, DOMESTIC_PARTNERSHIP, COMMON_LAW, OTHER, NOT_SET); businessContact ({phoneNumber}); personalContact ({phoneNumber, email}); address ({street, number, city, provinceState, postalCode, country}); emergencyContact ({name, relationship, phoneNumber}); contractorDetails ({taxNumber, companyName, companyAddress}); childrenDetails (the complete list of children [{firstName, lastName, birthdate YYYY-MM-DD, sex}] - it replaces the current list, so include the existing children from getPersonProfile); customFields ([{definitionId, value}] with value always a string: text, YYYY-MM-DD, option id, comma-separated option ids, number, 'true'/'false'); addTeams, removeTeams - team ids; newTeams - names of teams to create and add the people to; newPosition - name of a position to create and assign; addRoles, removeRoles - admin, whole-company-manager, team-manager, performance-admin (direct-manager follows from setting directManager on the subordinates); addManagedTeams, removeManagedTeams - teams managed as team-manager; the role is added when the person manages at least one team; workWithMe - 'Praca ze mną' answers: keys introduction, atWorkIDo, iLikeToReceiveFeedback, howCanIBeMisunderstood, thePreferredMethodOfCooperation, whoDoIWorkWithMoreEffectively, fromOthersIExpect, howToConvinceMe, fromMyPointOfView, iExpectFromTeamMembers, ifYouNeedMyHelp, atWorkItMotivatesMe, iDontLikeWhen, mySuperpowerIs, myAchillesHeel, projectsThatExciteMe, interests, whatImProudOf, funFactAboutMe, whatElseShouldYouKnowAboutMe, preferredWayOfContact ({email, telephone, slack, msTeams, companyMessengers, companyOthers}), iOnTheInternet ({facebook, twitter, github, linkedIn, gitlab - handles, not URLs; www}); only the keys sent change, an empty string clears an answer. Each person is saved separately: the response lists saved and rejected items with the reason, e.g. a field the caller may not change. Saved changes can take a few seconds to show up in searchPeople and getPersonProfile.",
+            "inputSchema": {
+                "$defs": {
+                    "Map_String.Object_-nullable": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    }
+                },
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "properties": {
+                    "changes": {
+                        "items": {
+                            "properties": {
+                                "addManagedTeams": {
+                                    "items": {
+                                        "format": "int64",
+                                        "type": "integer"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "addRoles": {
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "addTeams": {
+                                    "items": {
+                                        "format": "int64",
+                                        "type": "integer"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "clearFields": {
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "newPosition": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "newTeams": {
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "personIds": {
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "type": "array"
+                                },
+                                "removeManagedTeams": {
+                                    "items": {
+                                        "format": "int64",
+                                        "type": "integer"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "removeRoles": {
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "removeTeams": {
+                                    "items": {
+                                        "format": "int64",
+                                        "type": "integer"
+                                    },
+                                    "type": [
+                                        "array",
+                                        "null"
+                                    ]
+                                },
+                                "setFields": {
+                                    "$ref": "#/$defs/Map_String.Object_-nullable"
+                                },
+                                "workWithMe": {
+                                    "$ref": "#/$defs/Map_String.Object_-nullable"
+                                }
+                            },
+                            "required": [
+                                "personIds"
+                            ],
+                            "type": "object"
+                        },
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "changes"
+                ],
+                "type": "object"
+            },
+            "name": "updatePeople",
+            "title": "Update people"
         }
     ]
 }

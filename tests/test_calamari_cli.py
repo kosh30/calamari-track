@@ -116,7 +116,7 @@ class CalamariCliTest(unittest.TestCase):
         self.assertEqual(out["name"], "Erika Mustermann")
         self.assertEqual(out["email"], "erika@example.com")
         self.assertEqual(out["personUuid"], "00000000-0000-4000-8000-000000000001")
-        self.assertEqual(self.fake.tool_calls, [("getMyProfile", {})])
+        self.assertEqual(self.fake.tool_calls, [("getPersonProfile", {"personIds": ["me"], "sections": ["basic"]})])
 
     def test_whoami_understands_sse_responses(self):
         self.login()
@@ -160,7 +160,7 @@ class CalamariCliTest(unittest.TestCase):
         code, out = self.run_helper("whoami")
 
         self.assertEqual((code, out["name"]), (0, "Erika Mustermann"), out)
-        self.assertEqual(self.fake.tool_calls, [("getMyProfile", {})])
+        self.assertEqual(self.fake.tool_calls, [("getPersonProfile", {"personIds": ["me"], "sections": ["basic"]})])
 
     def test_unavailable_token_endpoint_is_not_a_login_problem(self):
         self.fake.access_token_ttl = 0
@@ -364,7 +364,7 @@ class CalamariCliTest(unittest.TestCase):
         # Now, as local time without zone.
         self.assertEqual(req["time"], "2026-09-22T14:00:30")
         # Neither MCP clockIn nor a check afterwards: shiftStatus is the answer.
-        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getMyProfile"], [])
+        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getPersonProfile"], [])
 
     def test_clock_in_resolves_the_named_project(self):
         self.login()
@@ -489,7 +489,7 @@ class CalamariCliTest(unittest.TestCase):
             with self.subTest(command):
                 self.assert_error(self.run_helper(command), "API_TERMINAL_MISSING")
         self.assertEqual(self.fake.breaks, [])
-        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getMyProfile"], [])
+        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getPersonProfile"], [])
 
     def test_a_break_without_running_shift_is_calamaris_error(self):
         self.login()
@@ -630,8 +630,8 @@ class CalamariCliTest(unittest.TestCase):
 
         self.run_helper("check-overlap")
 
-        # getMyProfile names the own person for REST.
-        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getMyProfile"], ["checkTimesheetOverlap"])
+        # getPersonProfile names the own person for REST.
+        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getPersonProfile"], ["checkTimesheetOverlap"])
         self.assertEqual([p for p, _ in self.fake.rest_calls], ["/clockin/shift/status/v1/get-current"])
         self.assertEqual(self.fake.shifts, [("2026-09-22", "09:40:30", None)])
 
@@ -818,7 +818,7 @@ class CalamariCliTest(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertEqual(
-            [t["name"] for t in out["tools"]], ["checkTimesheetOverlap", "clockIn", "clockOut", "getMyProfile"]
+            [t["name"] for t in out["tools"]], ["checkTimesheetOverlap", "clockIn", "clockOut", "getPersonProfile"]
         )
         self.assertEqual(out["tools"][1]["description"], "fake clockIn")
 
