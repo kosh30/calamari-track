@@ -6,6 +6,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-22
+
 ### Fixed
 
 - Minutes set with `omarchy bar set` work again. Before, the break reminder and the hint after core time never came, and the auto-close and “+1 h” waited until the latest close time.
@@ -64,7 +66,8 @@ All notable changes to this plugin are documented here. The format follows
 - Log in with your company's Calamari login, e.g. Microsoft SSO; login and API key stay in the system keyring.
 - Change the settings in the panel under “Einstellungen”, which also shows the plugin's version.
 
-[Unreleased]: https://github.com/kosh30/calamari-track/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/kosh30/calamari-track/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/kosh30/calamari-track/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/kosh30/calamari-track/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/kosh30/calamari-track/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/kosh30/calamari-track/compare/v0.2.0...v0.3.0
