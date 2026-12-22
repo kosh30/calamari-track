@@ -73,8 +73,7 @@ Panel {
     // Armed for exactly one write to `page` — the one below it — and cleared
     // again straight after. The width binding re-evaluates while that
     // assignment runs, so statement order is what decides whether the step is
-    // a movement. A binding on `opened` would instead have to win a race
-    // against onOpenedChanged, which writes `page` itself on the way out.
+    // a movement.
     property bool widthMoves: false
 
     function showPage(name) {
@@ -88,10 +87,11 @@ Panel {
             settingsForm.load()
     }
 
+    // Closing leaves `page` alone: the card stays on screen for the host's
+    // fade, and a reset here would show another page for all of it. Whoever
+    // opens the panel names the page first (Widget.qml).
     onOpenedChanged: {
-        if (!root.opened)
-            root.page = "main"
-        else if (root.page === "main" && root.service)
+        if (root.opened && root.page === "main" && root.service)
             root.service.poll()
     }
     readonly property var barIdentity: hostWidget || root

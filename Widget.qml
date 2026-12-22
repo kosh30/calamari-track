@@ -76,17 +76,24 @@ BarWidget {
     readonly property bool opened: panelItem ? panelItem.opened === true : false
     readonly property bool popoutSwitchClosing: panelItem ? panelItem.popoutSwitchClosing === true : false
 
+    // The shell's way in, by summon or by Tab from a neighbouring panel. It
+    // names no page, and the panel still holds the one it was closed on.
     function open() {
-        if (panelItem)
-            panelItem.open()
+        if (!panelItem)
+            return
+        if (!panelItem.opened)
+            panelItem.showPage("main")
+        panelItem.open()
     }
     function close() {
         if (panelItem)
             panelItem.close()
     }
     function togglePanel() {
-        if (panelItem)
-            panelItem.toggle()
+        if (root.opened)
+            root.close()
+        else
+            root.open()
     }
     // Left click: the stamping page; right click: the menu with the settings.
     function openPage(page) {
