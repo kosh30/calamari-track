@@ -6,6 +6,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Fixed
 
 - The plugin works again after Calamari renamed its tools: since mid-November every request failed with `Unknown tool`, so the panel stayed empty and no reminder came.
@@ -70,7 +72,8 @@ All notable changes to this plugin are documented here. The format follows
 - Log in with your company's Calamari login, e.g. Microsoft SSO; login and API key stay in the system keyring.
 - Change the settings in the panel under “Einstellungen”, which also shows the plugin's version.
 
-[Unreleased]: https://github.com/kosh30/calamari-track/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/kosh30/calamari-track/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kosh30/calamari-track/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/kosh30/calamari-track/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/kosh30/calamari-track/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/kosh30/calamari-track/compare/v0.3.0...v0.3.1
