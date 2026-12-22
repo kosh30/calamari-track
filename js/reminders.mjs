@@ -13,7 +13,7 @@
 
 import { lastActivity } from "./activity.mjs"
 import { coreTime } from "./daycalendar.mjs"
-import { fromMoment, minuteOfDay, pad, toHhmm, toMinutes, ymd } from "./daytime.mjs"
+import { fromMoment, minuteOfDay, pad, parseClock, toHhmm, toMinutes, ymd } from "./daytime.mjs"
 import { breakSinceText, inPause } from "./shiftclock.mjs"
 import { t as defaultT } from "./i18n.mjs"
 
@@ -41,8 +41,13 @@ export const DEFAULTS = {
 
 function withDefaults(config) {
   const merged = Object.assign({}, DEFAULTS)
-  for (const key of Object.keys(config || {}))
-    if (config[key] !== undefined && config[key] !== null) merged[key] = config[key]
+  for (const key of Object.keys(config || {})) {
+    const value = config[key]
+    if (value === undefined || value === null) continue
+    // `omarchy bar set` stores minutes as text ("30"), and "+" would join them.
+    if (typeof DEFAULTS[key] !== "number") merged[key] = value
+    else if (value !== "" && Number.isFinite(Number(value))) merged[key] = Number(value)
+  }
   return merged
 }
 
@@ -58,10 +63,8 @@ function earlier(a, b) {
 
 // Minutes of the day for an "H:MM" / "HH:MM" setting, else of the fallback.
 function clockSetting(text, fallback) {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(String(text || "").trim())
-  return match && Number(match[1]) < 24 && Number(match[2]) < 60
-    ? Number(match[1]) * 60 + Number(match[2])
-    : toMinutes(fallback)
+  const minutes = parseClock(String(text || "").trim())
+  return minutes !== null ? minutes : toMinutes(fallback)
 }
 
 export function decide(now, day, state, settings) {
@@ -222,10 +225,7 @@ export function markSent(state, type, now) {
 // stamped out, or for { type: "day-end-closed", date, lastActivity }, the
 // hint about a day Calamari itself ended (js/shiftclock.mjs applyDayEnd).
 export function notification(action, day, state, settings, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   const panel = (headline, body) => ({ headline, body, click: "panel" })
   if (action.type === "soft-hint")
     return panel(t("notify.softHint.headline"), t("notify.softHint.body", { coreEnd: action.coreEnd }))
@@ -273,10 +273,7 @@ function dayOf(stamp, t) {
 
 // The panel's countdown line for a decision with a pending auto-close.
 export function countdownText(decision, now, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   if (!decision.autoCloseAt) return ""
   const left = Math.max(Math.ceil((decision.autoCloseAt - now) / 60000), 0)
   return t("panel.countdown", { at: toHhmm(minuteOfDay(decision.autoCloseAt)), left })
@@ -284,10 +281,7 @@ export function countdownText(decision, now, t = defaultT) {
 
 // The text of the panel's "work on" button for the configured shift.
 export function extendLabel(settings, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   const minutes = withDefaults(settings).extendMinutes
   return minutes === 60 ? t("panel.extendHour") : t("panel.extendMinutes", { minutes })
 }

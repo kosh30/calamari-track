@@ -436,6 +436,23 @@ test("the logic's defaults are the manifest's", () => {
   for (const [key, value] of Object.entries(DEFAULTS)) assert.equal(manifest.barWidget.defaults[key], value, key)
 })
 
+// `omarchy bar set <id> <key> 30` stores the text "30", not the number.
+test("minutes set as text from the command line count as numbers", () => {
+  const asText = { breakLimitMinutes: "30", softHintMinutes: "30", autoCloseMinutes: "15", extendMinutes: "60" }
+  assert.deepEqual(types(decide(at("12:30"), workday, onBreak("12:00"), asText)), ["break-reminder"])
+  assert.deepEqual(types(decide(at("17:15"), workday, working(), asText)), ["soft-hint"])
+  const warned = markSent(hinted(), "final-warning", at("19:00"))
+  assert.deepEqual(types(decide(at("19:15"), workday, warned, asText)), ["auto-close"])
+  assert.equal(postpone(warned, asText, at("19:05")).postponedTo, "20:05")
+  assert.equal(extendLabel(asText), extendLabel({ extendMinutes: 60 }))
+})
+
+test("a minute setting that is no number keeps its default", () => {
+  assert.deepEqual(types(decide(at("12:30"), workday, onBreak("12:00"), { breakLimitMinutes: "soon" })), [
+    "break-reminder",
+  ])
+})
+
 test("the soft hint, the final warning and the correction hint name their times", () => {
   const hint = decide(at("17:15"), workday, working(), eveningConfig).actions[0]
   assert.deepEqual(notification(hint, workday, working()), {

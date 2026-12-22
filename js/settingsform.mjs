@@ -3,15 +3,13 @@
 // tested with `node --test js/`.
 
 import { hasMessage, t as defaultT } from "./i18n.mjs"
-import { CORE_TIME_OFF } from "./daycalendar.mjs"
+import { CORE_TIME_OFF, parseCoreTime } from "./daycalendar.mjs"
+import { parseClock } from "./daytime.mjs"
 
 // One field per schema entry: { key, label, type, text }, text being the
 // current value (or the default) as the form shows it.
 export function formFields(schema, settings, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   return schema.map((field) => {
     const value =
       settings && settings[field.key] !== undefined && settings[field.key] !== null
@@ -45,10 +43,7 @@ function shown(field, value, t) {
 // The form's texts, flat by key, which is how they are edited and read back:
 // a card is a way of showing the fields, never a unit anything is saved by.
 export function formTexts(schema, settings, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   // Not Object.fromEntries: Quickshell's JS engine does not have it, and the
   // failure is silent — the assignment throws, the property keeps its old
   // value, and the form looks right while holding nothing (js/enginecompat.test.mjs).
@@ -79,10 +74,7 @@ const STRAY_KEY = "other"
 // each { key, title, description, fields }. Empty groups fall away, and
 // whatever is left over lands in one card at the end.
 export function formCards(schema, groups, settings, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   const declared = groups || []
   const known = new Set(declared.map((group) => group.key))
   const fields = formFields(schema, settings, t)
@@ -104,11 +96,6 @@ export function formCards(schema, groups, settings, t = defaultT) {
   return cards
 }
 
-function clockMinutes(text) {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(text)
-  return match && Number(match[1]) < 24 && Number(match[2]) < 60 ? Number(match[1]) * 60 + Number(match[2]) : null
-}
-
 // Readers per field kind: return the value, or undefined if the text does
 // not fit (the message says what would).
 const READERS = {
@@ -122,7 +109,7 @@ const READERS = {
     message: t("validate.integer", { min: field.min === undefined ? 0 : field.min, max: field.max }),
   }),
   time: (field, t) => ({
-    read: (text) => (clockMinutes(text) !== null ? text : undefined),
+    read: (text) => (parseClock(text) !== null ? text : undefined),
     message: t("validate.time"),
   }),
   coreTime: (field, t) => ({
@@ -133,8 +120,7 @@ const READERS = {
       // the accepted set depend on nothing the user can see (ADR 0006).
       const lower = text.toLowerCase()
       if (lower === CORE_TIME_OFF || lower === String(t("coreTime.off")).toLowerCase()) return CORE_TIME_OFF
-      const [start, end] = text.split("-").map((part) => clockMinutes(part.trim()))
-      return start !== null && end !== null && start < end ? text : undefined
+      return parseCoreTime(text) ? text : undefined
     },
     message: t("validate.coreTime", { off: t("coreTime.off") }),
   }),
@@ -159,10 +145,7 @@ function readerFor(field, t) {
 // Reads the form texts ({ key: text }) back. Returns { settings, errors }:
 // settings is null while any field is wrong, errors maps keys to messages.
 export function readForm(schema, texts, t = defaultT) {
-  // QML hands an unset `var` property over as null, and a default parameter
-  // only answers to undefined — so the default is taken here rather than in
-  // the signature. Without it the first t(...) throws a bare TypeError.
-  t = t || defaultT
+  t = t || defaultT // QML passes null, see i18n.mjs
   const settings = {}
   const errors = {}
   for (const field of schema) {

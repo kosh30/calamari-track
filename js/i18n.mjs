@@ -36,6 +36,12 @@ export function translator(locale) {
 }
 
 // The default translator, for a call that names no locale.
+//
+// Every function that takes a translator starts with `t = t || defaultT`:
+// QML hands an unset `var` property over as null, and a default parameter
+// only answers to undefined, so the default in the signature alone is not
+// enough. Without the line the first t(...) throws a bare TypeError
+// (js/i18n.wiring.test.mjs).
 export const t = translator(DEFAULT_LOCALE)
 
 // Whether an id exists at all. The settings form asks before falling back to

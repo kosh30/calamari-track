@@ -64,6 +64,12 @@ test("invalid input names what is expected", () => {
   })
 })
 
+test("the form accepts exactly the core times the reminders read", () => {
+  const read = (text) => readForm(schema, texts({ coreFriday: text })).settings
+  assert.equal(read("09:00-12:00-17:00"), null)
+  assert.equal(read("9:00 - 17:00").coreFriday, "9:00 - 17:00")
+})
+
 // A schema of our own, so the grouping is tested on what it does rather than
 // on whatever the manifest happens to hold today.
 const grouped = [
