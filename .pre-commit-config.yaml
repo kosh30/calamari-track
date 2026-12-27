@@ -56,7 +56,7 @@ repos:
         pass_filenames: false
       - id: qmllint
         name: qmllint -I lint *.qml
-        entry: bash -c '"$(command -v qmllint || echo /usr/lib/qt6/bin/qmllint)" -I lint *.qml'
+        entry: bash -c '"$(command -v /usr/lib/qt6/bin/qmllint || echo qmllint)" -I lint *.qml'
         language: system
         files: (\.qml|qmldir|\.qmllint\.ini)$
         pass_filenames: false

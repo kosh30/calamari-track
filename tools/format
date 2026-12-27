@@ -19,7 +19,9 @@ case "${1:-}" in
     *) echo "usage: tools/format [--check]" >&2; exit 2 ;;
 esac
 
-qmlformat=$(command -v qmlformat || echo /usr/lib/qt6/bin/qmlformat)
+# Arch's Qt 6 first: with qt5-declarative installed, the one in PATH is Qt 5.
+qmlformat=/usr/lib/qt6/bin/qmlformat
+[[ -x $qmlformat ]] || qmlformat=qmlformat
 qml_files=(*.qml)
 failed=0
 
