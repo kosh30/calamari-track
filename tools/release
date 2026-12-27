@@ -133,7 +133,8 @@ def run(*argv, check=True, capture=True, input=None):
 
 
 def qt_tool(name):
-    return shutil.which(name) or "/usr/lib/qt6/bin/" + name
+    # Arch's Qt 6 first: with qt5-declarative installed, the one in PATH is Qt 5.
+    return shutil.which("/usr/lib/qt6/bin/" + name) or name
 
 
 def check_branch():

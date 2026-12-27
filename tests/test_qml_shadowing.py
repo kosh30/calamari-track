@@ -17,7 +17,8 @@ IMPORT = re.compile(r"^import\s+([\w.]+)(?:\s+[\d.]+)?\s*$", re.M)
 
 def qt_qml_dir():
     # The Qt that qmllint belongs to: Arch's /usr/lib/qt6, or CI's install.
-    qmllint = shutil.which("qmllint") or "/usr/lib/qt6/bin/qmllint"
+    # Arch's first: with qt5-declarative installed, the one in PATH is Qt 5.
+    qmllint = shutil.which("/usr/lib/qt6/bin/qmllint") or shutil.which("qmllint") or "qmllint"
     return Path(os.path.realpath(qmllint)).parent.parent / "qml"
 
 
