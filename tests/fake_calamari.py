@@ -51,10 +51,6 @@ class FakeCalamari:
         self.token_status = None  # force an HTTP status on the token endpoint, e.g. 503
         self.protocol_version = None  # answer initialize with this version instead of echoing
         self.tool_error = False
-        self.overlap_error = False  # only checkTimesheetOverlap fails
-        # False: a running entry no longer reaches up to now in
-        # checkTimesheetOverlap, as if Calamari changed that (docs/adr/0001).
-        self.running_reaches_now = True
         self.mcp_status = None  # force an HTTP status on MCP calls, e.g. 429
         # Timesheet entries as (date, "HH:MM:SS" start, "HH:MM:SS" end or None
         # while running). A running entry lasts until `now`, which the tests
@@ -161,7 +157,6 @@ class FakeCalamari:
         self.session_versions = {}
         self.token_requests = []
         self.tool_calls = []
-        self.overlap_calls = 0
         self.rest_calls = []
 
     def __enter__(self):
@@ -487,7 +482,7 @@ class _Handler(BaseHTTPRequestHandler):
         if method == "tools/list":
             tools = [
                 {"name": n, "description": "fake " + n, "inputSchema": {"type": "object", "properties": {}}}
-                for n in ("getPersonProfile", "clockIn", "clockOut", "checkTimesheetOverlap")
+                for n in ("getPersonProfile", "clockIn", "clockOut", "getClockStatus")
             ]
             return self._reply(msg["id"], {"tools": tools})
         if method == "tools/call":
@@ -495,10 +490,10 @@ class _Handler(BaseHTTPRequestHandler):
             self.fake.tool_calls.append((name, msg["params"].get("arguments")))
             if self.fake.tool_error:
                 return self._reply(msg["id"], {"isError": True, "content": [{"type": "text", "text": "boom"}]})
-            if name == "checkTimesheetOverlap":
-                if self.fake.overlap_error:
-                    return self._reply(msg["id"], {"isError": True, "content": [{"type": "text", "text": "boom"}]})
-                return self._overlap(msg["id"], msg["params"]["arguments"])
+            if name == "getClockStatus":
+                return self._clock_status(msg["id"])
+            if name == "searchTimesheets":
+                return self._timesheets(msg["id"], msg["params"]["arguments"])
             if name in ("clockIn", "clockOut"):
                 return self._clock(msg["id"], name)
             if name == "getPublicHolidays":
@@ -545,28 +540,32 @@ class _Handler(BaseHTTPRequestHandler):
             return self._reply(msg["id"], error={"code": -32602, "message": "Unknown tool " + name})
         self._reply(msg.get("id"), error={"code": -32601, "message": "Method not found"})
 
-    def _overlap(self, msg_id, args):
-        """Mimics Calamari: an entry overlaps a window if they share any instant
-        (touching ends do not count), a running entry reaches up to now."""
+    def _clock_status(self, msg_id):
+        """Shape of the real getClockStatus answer (trimmed)."""
+        running = next(((d, start) for d, start, end in self.fake.shifts if end is None), None)
+        shift = running and {
+            "since": "%s %s" % (running[0], running[1][:5]),
+            "startedOnEarlierDay": running[0] != self.fake.now[:10],
+            "project": "Check-in",
+            "currentBreak": None,
+        }
+        answer = {"me": {"state": "WORKING" if shift else "NOT_WORKING", "openShift": shift}, "people": None}
+        return self._reply(msg_id, {"content": [{"type": "text", "text": json.dumps(answer)}]})
 
-        def secs(hms):
-            h, m, *s = (int(p) for p in hms.split(":"))
-            return h * 3600 + m * 60 + (s[0] if s else 0)
-
-        today, now = self.fake.now.split("T")
-        dates = []
-        for e in args["entries"]:
-            a, b = secs(e["fromTime"]), secs(e["toTime"])
-            if len(e["fromTime"]) != 5 or len(e["toTime"]) != 5 or a >= b:
-                return self._reply(msg_id, {"isError": True, "content": [{"type": "text", "text": "bad entry %r" % e}]})
-            for date, start, end in self.fake.shifts:
-                end_s = secs(end) if end else (secs(now) if date == today else 86400)
-                if end is None and not self.fake.running_reaches_now:
-                    end_s = secs(start)
-                if date == e["date"] and a < end_s and secs(start) < b and date not in dates:
-                    dates.append(date)
-        self.fake.overlap_calls += 1
-        return self._reply(msg_id, {"content": [{"type": "text", "text": json.dumps(dates)}], "isError": False})
+    def _timesheets(self, msg_id, args):
+        """Shape of the real searchTimesheets answer with detail SHIFTS
+        (trimmed), for one day. An entry Calamari closed itself has the end
+        "AUTOCLOSED" in fake.shifts; the answer has end null, open false."""
+        date = args["startDate"]
+        if args["endDate"] != date or args.get("detail") != "SHIFTS":
+            return self._reply(msg_id, {"isError": True, "content": [{"type": "text", "text": "bad query %r" % args}]})
+        shifts = [
+            {"start": start[:5], "end": None if end in (None, "AUTOCLOSED") else end[:5], "open": end is None}
+            for d, start, end in self.fake.shifts
+            if d == date
+        ]
+        answer = {"people": [{"days": [{"date": date, "entries": len(shifts), "shifts": shifts or None}]}]}
+        return self._reply(msg_id, {"content": [{"type": "text", "text": json.dumps(answer)}]})
 
     def _clock(self, msg_id, name):
         """clockIn opens an entry at now, clockOut ends the running one. Both

@@ -126,22 +126,8 @@ workarounds are deliberate, see the ADRs:
   person. The helper only ever sends your own e-mail, but whoever holds the key
   can change everyone's times. Once the MCP server offers breaks, projects and
   the shift status, the key can go ([ADR 0003](docs/adr/0003-rest-api-for-break-project-status.md)).
-- **Start and end times of shifts stamped elsewhere** (web, phone) and the
-  question whether yesterday's shift ran to midnight rely on undocumented
-  behaviour of the MCP tool `checkTimesheetOverlap`: a running shift counts up
-  to "now". It may break without notice ([ADR 0001](docs/adr/0001-calamari-mcp-instead-of-rest-api.md)).
-  Check it by hand, with a shift running (not in a break) and the login,
-  API key and `apiUrl` set up, since the REST status tells whether one runs:
-
-  ```sh
-  bin/calamari check-overlap
-  ```
-
-  `"unchanged": true` means the behaviour still holds; the error
-  `OVERLAP_CHANGED` means Calamari changed it and those times are unreliable.
-  Without a running shift, or in a break, the check cannot tell
-  (`"unchanged": null`).
-  Whether the MCP tools themselves changed shows:
+- **Calamari changes its MCP tools without notice**, and a renamed or removed
+  tool shows up as `Unknown tool`. Whether something changed shows:
 
   ```sh
   diff <(bin/calamari tools | python3 -m json.tool --sort-keys --no-ensure-ascii) docs/mcp-tools.json

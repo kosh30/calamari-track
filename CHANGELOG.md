@@ -6,6 +6,14 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Clocking out works again. Calamari removed the tool the plugin used to check for a running shift, so every clock-out, the automatic one included, failed with `Unknown tool`. The start and end times of shifts stamped elsewhere and the morning hint about a shift left open were broken the same way.
+
+### Removed
+
+- `bin/calamari check-overlap`: the undocumented behaviour it checked is no longer used.
+
 ## [0.4.0] - 2026-12-22
 
 ### Fixed

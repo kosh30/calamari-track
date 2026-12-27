@@ -12,6 +12,8 @@ Whether `checkTimesheetOverlap` counts a shift running past midnight for "today"
 
 Incidental finding: `checkTimesheetOverlap` takes many entries in one call (31 days per call tested). That does not help for a day's total time, because the answer is only a list of dates: several windows of the same day cannot be told apart.
 
+**Update 2026-12-27:** `checkTimesheetOverlap` is gone; `day-end` now reads the day's entries from `searchTimesheets` (ADR 0001). The entry of 2026-12-14 shows what Calamari's close really leaves: flagged `AUTOCLOSED`, no end time at all, 0 h worked, and closed by the system at 00:19 local time rather than 23:59. `day-end` therefore counts an entry without an end as run to midnight.
+
 ## Consequences
 
 - `status` and `clock-out` no longer have `--overnight`. New is `day-end --date YYYY-MM-DD` → `{"ranToMidnight": bool}`, read-only, one call.
