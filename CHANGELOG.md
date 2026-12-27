@@ -6,6 +6,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
 ### Fixed
 
 - Clocking out works again. Calamari removed the tool the plugin used to check for a running shift, so every clock-out, the automatic one included, failed with `Unknown tool`. The start and end times of shifts stamped elsewhere and the morning hint about a shift left open were broken the same way.
@@ -80,7 +82,8 @@ All notable changes to this plugin are documented here. The format follows
 - Log in with your company's Calamari login, e.g. Microsoft SSO; login and API key stay in the system keyring.
 - Change the settings in the panel under “Einstellungen”, which also shows the plugin's version.
 
-[Unreleased]: https://github.com/kosh30/calamari-track/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kosh30/calamari-track/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/kosh30/calamari-track/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/kosh30/calamari-track/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/kosh30/calamari-track/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/kosh30/calamari-track/compare/v0.3.1...v0.3.2
