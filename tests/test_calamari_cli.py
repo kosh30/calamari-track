@@ -229,7 +229,6 @@ class CalamariCliTest(unittest.TestCase):
         self.assertIn("API_SCOPE_MISSING", self.log_text())
 
     def test_status_no_longer_sees_a_shift_ended_a_minute_ago(self):
-        # REST knows the status; the lag of the overlap trick is gone.
         self.login()
         self.store_api_key()
         self.fake.shifts = [("2026-09-22", "08:00:00", "13:59:00")]
@@ -237,7 +236,6 @@ class CalamariCliTest(unittest.TestCase):
         code, out = self.run_helper("status")
 
         self.assertEqual((code, out), (0, {"ok": True, "shift": "stopped", "startedAt": None, "breakSince": None}))
-        self.assertEqual(self.fake.overlap_calls, 0)
 
     def test_status_with_an_unexpected_answer_is_an_api_error(self):
         self.login()
@@ -262,6 +260,16 @@ class CalamariCliTest(unittest.TestCase):
 
         self.assertEqual((code, out), (0, {"ok": True, "ranToMidnight": True}))
 
+    def test_day_end_sees_a_shift_calamari_closed_without_an_end(self):
+        # The real entry of 2026-12-14: AUTOCLOSED, end null, open false.
+        self.login()
+        self.fake.now = "2026-12-15T07:30:00"
+        self.fake.shifts = [("2026-12-14", "10:11:00", "AUTOCLOSED")]
+
+        code, out = self.run_helper("day-end", "--date", "2026-12-14")
+
+        self.assertEqual((code, out), (0, {"ok": True, "ranToMidnight": True}))
+
     def test_day_end_with_a_shift_the_user_ended_earlier(self):
         self.login()
         self.fake.now = "2026-09-23T07:30:00"
@@ -278,8 +286,7 @@ class CalamariCliTest(unittest.TestCase):
 
         self.run_helper("day-end", "--date", "2026-09-22")
 
-        self.assertEqual(self.fake.overlap_calls, 1)
-        self.assertEqual([n for n, _ in self.fake.tool_calls], ["checkTimesheetOverlap"])
+        self.assertEqual([n for n, _ in self.fake.tool_calls], ["searchTimesheets"])
 
     def test_day_end_needs_a_date(self):
         self.login()
@@ -302,7 +309,6 @@ class CalamariCliTest(unittest.TestCase):
         code, out = self.run_helper("start-time")
 
         self.assertEqual((code, out), (0, {"ok": True, "startedAt": "09:40"}))
-        self.assertLessEqual(self.fake.overlap_calls, 12)
         self.assertEqual(len(self.fake.sessions), 1)
 
     def test_start_time_after_a_break_finds_the_later_shift(self):
@@ -312,6 +318,23 @@ class CalamariCliTest(unittest.TestCase):
         code, out = self.run_helper("start-time", "--after", "12:30")
 
         self.assertEqual((code, out), (0, {"ok": True, "startedAt": "12:45"}))
+
+    def test_start_time_is_never_before_after(self):
+        self.login()
+        self.fake.shifts = [("2026-09-22", "08:00:10", None)]
+
+        code, out = self.run_helper("start-time", "--after", "12:30")
+
+        self.assertEqual((code, out), (0, {"ok": True, "startedAt": "12:30"}))
+
+    def test_start_time_of_a_shift_from_yesterday_is_midnight(self):
+        self.login()
+        self.fake.now = "2026-09-23T00:05:00"
+        self.fake.shifts = [("2026-09-22", "18:00:10", None)]
+
+        code, out = self.run_helper("start-time")
+
+        self.assertEqual((code, out), (0, {"ok": True, "startedAt": "00:00"}))
 
     def test_start_time_without_running_shift_is_null(self):
         self.login()
@@ -328,7 +351,6 @@ class CalamariCliTest(unittest.TestCase):
         code, out = self.run_helper("end-time", "--after", "10:30")
 
         self.assertEqual((code, out), (0, {"ok": True, "endedAt": "12:00"}))
-        self.assertLessEqual(self.fake.overlap_calls, 12)
 
     def test_end_time_without_a_shift_since_after_is_null(self):
         self.login()
@@ -583,7 +605,6 @@ class CalamariCliTest(unittest.TestCase):
         self.assertNotIn("clockOut", [n for n, _ in self.fake.tool_calls])
 
     def test_clock_out_does_not_stamp_a_shift_that_ended_a_minute_ago(self):
-        # The status window still sees it; the current minute does not.
         self.login()
         self.fake.now = "2026-09-22T14:00:30"
         self.fake.shifts = [("2026-09-22", "08:00:00", "13:59:10")]
@@ -592,48 +613,6 @@ class CalamariCliTest(unittest.TestCase):
 
         self.assertEqual((code, out["stamped"]), (0, False))
         self.assertNotIn("clockOut", [n for n, _ in self.fake.tool_calls])
-
-    # Check command for the overlap behaviour
-
-    def test_check_overlap_confirms_that_a_running_shift_reaches_now(self):
-        self.login()
-        self.store_api_key()
-        self.fake.now = "2026-09-22T14:00:30"
-        self.fake.shifts = [("2026-09-22", "09:40:30", None)]
-
-        code, out = self.run_helper("check-overlap")
-
-        self.assertEqual((code, out), (0, {"ok": True, "shift": "running", "overlapsNow": True, "unchanged": True}))
-
-    def test_check_overlap_notices_when_calamari_changed_the_behaviour(self):
-        self.login()
-        self.store_api_key()
-        self.fake.shifts = [("2026-09-22", "09:40:30", None)]
-        self.fake.running_reaches_now = False
-
-        self.assert_error(self.run_helper("check-overlap"), "OVERLAP_CHANGED")
-        self.assertIn("check-overlap failed: OVERLAP_CHANGED", self.log_text())
-
-    def test_check_overlap_without_running_shift_cannot_tell(self):
-        self.login()
-        self.store_api_key()
-        self.fake.shifts = [("2026-09-22", "08:00:00", "12:00:00")]
-
-        code, out = self.run_helper("check-overlap")
-
-        self.assertEqual((code, out), (0, {"ok": True, "shift": "stopped", "overlapsNow": False, "unchanged": None}))
-
-    def test_check_overlap_only_reads(self):
-        self.login()
-        self.store_api_key()
-        self.fake.shifts = [("2026-09-22", "09:40:30", None)]
-
-        self.run_helper("check-overlap")
-
-        # getPersonProfile names the own person for REST.
-        self.assertEqual([n for n, _ in self.fake.tool_calls if n != "getPersonProfile"], ["checkTimesheetOverlap"])
-        self.assertEqual([p for p, _ in self.fake.rest_calls], ["/clockin/shift/status/v1/get-current"])
-        self.assertEqual(self.fake.shifts, [("2026-09-22", "09:40:30", None)])
 
     def test_stamping_when_rate_limited_is_reported_and_nothing_is_stamped(self):
         self.login()
@@ -818,9 +797,9 @@ class CalamariCliTest(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertEqual(
-            [t["name"] for t in out["tools"]], ["checkTimesheetOverlap", "clockIn", "clockOut", "getPersonProfile"]
+            [t["name"] for t in out["tools"]], ["clockIn", "clockOut", "getClockStatus", "getPersonProfile"]
         )
-        self.assertEqual(out["tools"][1]["description"], "fake clockIn")
+        self.assertEqual(out["tools"][0]["description"], "fake clockIn")
 
     # REST API (docs/adr/0003)
 

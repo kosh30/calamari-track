@@ -568,11 +568,6 @@ def with_mcp(work):
     raise HelperError("AUTH_REQUIRED", "Calamari rejects the refreshed token, run `calamari login`")
 
 
-# Start and end times via checkTimesheetOverlap, see docs/adr/0001: a
-# running shift counts as an entry up to now. Windows are whole minutes;
-# touching ends do not overlap.
-
-
 def now():
     fixed = os.environ.get("CALAMARI_NOW")
     return datetime.datetime.fromisoformat(fixed) if fixed else datetime.datetime.now()
@@ -590,30 +585,26 @@ def parse_hhmm(text):
     return t.hour * 60 + t.minute
 
 
-def overlaps(client, date, start, end):
-    dates = client.call_tool(
-        "checkTimesheetOverlap",
-        {
-            "entries": [{"date": date, "fromTime": hhmm(start), "toTime": hhmm(end)}],
-            "skipNotEligibleDays": False,
-        },
-    )
-    if not isinstance(dates, list):
-        raise HelperError("MCP_ERROR", "checkTimesheetOverlap: unexpected answer %r" % (dates,))
-    return date in dates
+def open_shift(client):
+    """The own open shift of getClockStatus, or None. since is local,
+    "YYYY-MM-DD HH:MM"; a shift in a break is open too."""
+    answer = client.call_tool("getClockStatus", {})
+    me = answer.get("me") if isinstance(answer, dict) else None
+    if not isinstance(me, dict) or "openShift" not in me:
+        raise HelperError("MCP_ERROR", "getClockStatus: unexpected answer %r" % (answer,))
+    return me["openShift"]
 
 
-def today_and_minute():
-    t = now()
-    return t.strftime("%Y-%m-%d"), t.hour * 60 + t.minute
-
-
-def overlaps_now(client):
-    """Whether an entry reaches into the current minute: a running shift
-    does, one ended a minute ago does not."""
-    date, minute = today_and_minute()
-    start = min(minute, 24 * 60 - 2)
-    return overlaps(client, date, start, start + 1)
+def shifts_of(client, date):
+    """The own shifts of that date from searchTimesheets, each with start and
+    end (HH:MM local). end is null while the shift is open, and stays null
+    once Calamari closed it itself (seen 2026-12-14, docs/adr/0002)."""
+    answer = client.call_tool("searchTimesheets", {"startDate": date, "endDate": date, "detail": "SHIFTS"})
+    try:
+        days = [day for person in answer["people"] for day in person["days"] or [] if day["date"] == date]
+        return [{"start": s["start"], "end": s["end"]} for day in days for s in day["shifts"] or []]
+    except (KeyError, TypeError):
+        raise HelperError("MCP_ERROR", "searchTimesheets: unexpected answer %r" % (answer,))
 
 
 # Commands
@@ -643,28 +634,25 @@ def tools(args):
 
 
 def day_end(args):
-    """Whether a shift was still open at the end of that day. Calamari ends
-    an open shift at 23:59 (company policy), so the next morning nothing
-    runs any more, but the entry's end time is wrong. The last two minutes
-    of the day tell that apart from a shift the user ended themselves."""
+    """Whether a shift was still open at the end of that day, so that
+    Calamari closed it (docs/adr/0002) and its end wants correcting. Such an
+    entry has no end; an end at 23:58 or later, or past midnight, counts
+    too."""
     try:
         date = datetime.date.fromisoformat(args.date).isoformat()
     except ValueError:
         raise HelperError("USAGE", "expected YYYY-MM-DD, got %r" % args.date)
-    last = 24 * 60 - 1
-    return {"ranToMidnight": with_mcp(lambda c: overlaps(c, date, last - 1, last))}
+    shifts = with_mcp(lambda c: shifts_of(c, date))
+    return {"ranToMidnight": any(s["end"] is None or s["end"] >= "23:58" or s["end"] < s["start"] for s in shifts)}
 
 
 def clock_out(args):
     """Stamps now, but only while a shift runs: a clockOut without one still
-    leaves a seconds-long entry in Calamari (seen 2026-09-22). "Runs" means
-    it reaches into the current minute, which a shift ended a minute ago
-    does not. stamped tells whether clockOut was sent. There is no check
-    afterwards: the shift just ended still overlaps every window up to now
-    (docs/adr/0001)."""
+    leaves a seconds-long entry in Calamari (seen 2026-09-22). stamped tells
+    whether clockOut was sent."""
 
     def work(client):
-        running = overlaps_now(client)
+        running = open_shift(client) is not None
         if running:
             client.call_tool("clockOut", {})
             log("info", "clock-out: clockOut sent")
@@ -673,49 +661,18 @@ def clock_out(args):
     return {"running": False, "stamped": with_mcp(work)}
 
 
-def check_overlap(args):
-    """The manual check whether checkTimesheetOverlap still counts a running
-    shift up to now, the undocumented behaviour behind start-time, end-time,
-    day-end and clock-out (docs/adr/0001). Calamari's REST status tells
-    whether a shift runs; only then can the check tell (unchanged null
-    otherwise). A changed behaviour is the error OVERLAP_CHANGED. Only
-    reads."""
-    shift = current_shift(RestClient())
-    overlapping = with_mcp(overlaps_now)
-    if shift == "running" and not overlapping:
-        raise HelperError(
-            "OVERLAP_CHANGED",
-            "checkTimesheetOverlap no longer counts the running shift up to now; "
-            "start-time, end-time, day-end and clock-out are unreliable (docs/adr/0001)",
-        )
-    return {"shift": shift, "overlapsNow": overlapping, "unchanged": True if shift == "running" else None}
-
-
-def first_minute(lo, hi, holds):
-    """The first minute in [lo, hi] where holds (monotone, true at hi) is true."""
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if holds(mid):
-            hi = mid
-        else:
-            lo = mid + 1
-    return lo
-
-
 def start_time(args):
-    """Bisects the first minute x after --after where [after, x] overlaps. The
-    shift began during minute x - 1 (verified against a real shift)."""
-    date, minute = today_and_minute()
-    after = parse_hhmm(args.after) if args.after else 0
-    if after >= minute:
+    """The start of the running shift, but not before --after: the time up to
+    there is already counted. A shift from an earlier day began today at
+    00:00."""
+    after = hhmm(parse_hhmm(args.after)) if args.after else "00:00"
+    shift = with_mcp(open_shift)
+    if shift is None:
         return {"startedAt": None}
-
-    def search(client):
-        if not overlaps(client, date, after, minute):
-            return None
-        return hhmm(first_minute(after + 1, minute, lambda m: overlaps(client, date, after, m)) - 1)
-
-    return {"startedAt": with_mcp(search)}
+    date, _, start = str(shift.get("since")).partition(" ")
+    if not start:
+        raise HelperError("MCP_ERROR", "getClockStatus: unexpected open shift %r" % (shift,))
+    return {"startedAt": max(start if date == now().date().isoformat() else "00:00", after)}
 
 
 WEEKDAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
@@ -777,20 +734,10 @@ def day_info(args):
 
 
 def end_time(args):
-    """The end minute of the last shift since --after: bisects the first
-    minute y where [y, now] no longer overlaps; the shift ended during
-    minute y - 1. Asked once a shift is seen gone, so none runs now."""
-    date, minute = today_and_minute()
-    after = parse_hhmm(args.after)
-    if after >= minute:
-        return {"endedAt": None}
-
-    def search(client):
-        if not overlaps(client, date, after, minute):
-            return None
-        return hhmm(first_minute(after + 1, minute, lambda m: not overlaps(client, date, m, minute)) - 1)
-
-    return {"endedAt": with_mcp(search)}
+    """The end of today's last shift that ended at or after --after, or null."""
+    after = hhmm(parse_hhmm(args.after))
+    shifts = with_mcp(lambda c: shifts_of(c, now().date().isoformat()))
+    return {"endedAt": max((s["end"] for s in shifts if s["end"] and s["end"] >= after), default=None)}
 
 
 # REST API with the company API key, for what the MCP server cannot do
@@ -1093,7 +1040,6 @@ COMMANDS = {
     "break-start": break_start,
     "break-stop": break_stop,
     "clock-out-break": clock_out_break,
-    "check-overlap": check_overlap,
 }
 
 
